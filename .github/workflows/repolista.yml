@@ -1,7 +1,7 @@
 name: Repolista
 on:
   schedule:
-    - cron: "37 5 * * *"   # 06.37 vintertid, 07.37 sommartid
+    - cron: "37 5 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -9,7 +9,6 @@ jobs:
   lista:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -17,10 +16,11 @@ jobs:
           { echo "# genererad $(date -u +%FT%TZ)"
             gh api --paginate "users/veckobrevskartan/repos?per_page=100&sort=pushed" \
               --jq '.[] | [.name, .created_at, .pushed_at] | join("|")'
-          } > repos.tmp
-          mv repos.tmp repos.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add repos.txt
-          git commit -m "Uppdatera repolistan"
-          git push
+          } > repos.txt
+
+          fil="repos/$GITHUB_REPOSITORY/contents/repos.txt"
+          args=(-f message="Uppdatera repolistan" -f content="$(base64 -w0 repos.txt)")
+          if sha=$(gh api "$fil" --jq .sha 2>/dev/null); then
+            args+=(-f sha="$sha")
+          fi
+          gh api -X PUT "$fil" "${args[@]}" --silent
