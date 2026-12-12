@@ -1,7 +1,7 @@
 name: Repolista
 on:
   schedule:
-    - cron: "37 5 * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
